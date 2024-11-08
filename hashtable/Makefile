@@ -1,11 +1,20 @@
 CC=gcc
 CFLAGS=-Wall -std=c11 -pedantic
-FILES=hashtable.c test.c test_util.c
+FILES=hashtable.c test_util.c
 
-.PHONY: test clean
+.PHONY: test marocc pepega clean
 
-test: $(FILES)
-	$(CC) $(CFLAGS) -o $@ $(FILES)
+test: test.c $(FILES)
+	$(CC) $(CFLAGS) -o $@ $^
+	./test
+
+marocc: test-marroc.c $(FILES)
+	$(CC) $(CFLAGS) -o $@ $^
+	./marocc
+
+pepega: test-pepega.c $(FILES)
+	$(CC) $(CFLAGS) -o $@ $^
+	./pepega
 
 clean:
-	rm -f test
+	rm -f test marocc pepega
