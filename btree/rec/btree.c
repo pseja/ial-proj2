@@ -19,6 +19,7 @@
  */
 void bst_init(bst_node_t **tree)
 {
+    *tree = NULL;
 }
 
 /*
@@ -32,7 +33,25 @@ void bst_init(bst_node_t **tree)
  */
 bool bst_search(bst_node_t *tree, char key, bst_node_content_t **value)
 {
-  return false;
+    // pokud strom neexistuje, tak nemám co dělat
+    if (tree == NULL)
+    {
+        return false;
+    }
+    // pokud je klíč menší jak klíč stromu, tak hledám v levém podstromu
+    else if (key < tree->key)
+    {
+        return bst_search(tree->left, key, value);
+    }
+    // pokud je klíč větší jak klíč stromu, tak hledám v pravém podstromu
+    else if (key > tree->key)
+    {
+        return bst_search(tree->right, key, value);
+    }
+
+    // pokud jsme se dostali až sem, tak byl klíč nalezen, tak zapíšu do value ukazatel na obsah uzlu
+    *value = &tree->content;
+    return true;
 }
 
 /*
@@ -48,6 +67,35 @@ bool bst_search(bst_node_t *tree, char key, bst_node_content_t **value)
  */
 void bst_insert(bst_node_t **tree, char key, bst_node_content_t value)
 {
+    // pokud podstrom neexistuje, tak vytvořím uzel a nastavím jí hodnoty
+    if (*tree == NULL)
+    {
+        *tree = (bst_node_t *)malloc(sizeof(bst_node_t));
+        if (*tree == NULL)
+        {
+            return;
+        }
+
+        (*tree)->left = NULL;
+        (*tree)->right = NULL;
+        (*tree)->key = key;
+        (*tree)->content = value;
+    }
+    // pokud je klíč menší jak klíč stromu, tak vkládám do levého podstromu
+    else if (key < (*tree)->key)
+    {
+        bst_insert(&(*tree)->left, key, value);
+    }
+    // pokud je klíč větší jak klíč stromu, tak vkládám do pravého podstromu
+    else if (key > (*tree)->key)
+    {
+        bst_insert(&(*tree)->right, key, value);
+    }
+    // pokud byl klíč nalezen, tak uvolním starou a vyměním jeho hodnotu na novou 
+    else
+    {
+        (*tree)->content = value;
+    }
 }
 
 /*
@@ -65,6 +113,27 @@ void bst_insert(bst_node_t **tree, char key, bst_node_content_t value)
  */
 void bst_replace_by_rightmost(bst_node_t *target, bst_node_t **tree)
 {
+    if (*tree == NULL)
+    {
+        return;
+    }
+
+    // pokud existuje pravý podstrom, tak jdeme hledat do něj
+    if ((*tree)->right != NULL)
+    {
+        bst_replace_by_rightmost(target, &(*tree)->right);
+        return;
+    }
+
+    // jak už nemám kam dál jít, tak jsem na nejpravějším uzlu
+    target->key = (*tree)->key;
+    target->content = (*tree)->content;
+
+    // odstranění nejpravějšího potomka
+    bst_node_t *temp = *tree;
+    *tree = (*tree)->left;
+    free(temp);
+    temp = NULL;
 }
 
 /*
@@ -82,6 +151,57 @@ void bst_replace_by_rightmost(bst_node_t *target, bst_node_t **tree)
  */
 void bst_delete(bst_node_t **tree, char key)
 {
+    if (*tree == NULL)
+    {
+        return;
+    }
+
+    // pokud je klíč menší jak klíč stromu, tak jdu mazat do levého podstromu
+    if (key < (*tree)->key)
+    {
+        bst_delete(&(*tree)->left, key);
+        return;
+    }
+
+    // pokud je klíč větší jak klíč stromu, tak jdu mazat do pravého podstromu
+    if (key > (*tree)->key)
+    {
+        bst_delete(&(*tree)->right, key);
+        return;
+    }
+
+    // pokud jsme se dostali sem, tak máme uzel s matchujícím klíčem
+
+    // pokud nemá strom žádný podstrom, tak ho smažem a neřešíme
+    if ((*tree)->left == NULL && (*tree)->right == NULL)
+    {
+        free(*tree);
+        *tree = NULL;
+        return;
+    }
+
+    // pokud nemá strom levý podstrom, ale má pravý, tak smažem a přepojíme doprava
+    if ((*tree)->left == NULL && (*tree)->right)
+    {
+        bst_node_t *temp = *tree;
+        *tree = (*tree)->right;
+        free(temp);
+        temp = NULL;
+        return;
+    }
+
+    // pokud nemá strom pravý podstrom, ale má levý, tak smažem a přepojíme doleva
+    if ((*tree)->right == NULL && (*tree)->left)
+    {
+        bst_node_t *temp = *tree;
+        *tree = (*tree)->left;
+        free(temp);
+        temp = NULL;
+        return;
+    }
+
+    // pokud má strom oba podstromy, tak na to zavolám pomocnou funkci
+    bst_replace_by_rightmost(*tree, &(*tree)->left);
 }
 
 /*
@@ -95,6 +215,16 @@ void bst_delete(bst_node_t **tree, char key)
  */
 void bst_dispose(bst_node_t **tree)
 {
+    if (*tree == NULL)
+    {
+        return;
+    }
+
+    bst_dispose(&(*tree)->left);
+    bst_dispose(&(*tree)->right);
+
+    free(*tree);
+    *tree = NULL;
 }
 
 /*
@@ -106,6 +236,14 @@ void bst_dispose(bst_node_t **tree)
  */
 void bst_preorder(bst_node_t *tree, bst_items_t *items)
 {
+    if (tree == NULL)
+    {
+        return;
+    }
+
+    bst_add_node_to_items(tree, items);
+    bst_preorder(tree->left, items);
+    bst_preorder(tree->right, items);
 }
 
 /*
@@ -117,6 +255,14 @@ void bst_preorder(bst_node_t *tree, bst_items_t *items)
  */
 void bst_inorder(bst_node_t *tree, bst_items_t *items)
 {
+    if (tree == NULL)
+    {
+        return;
+    }
+
+    bst_inorder(tree->left, items);
+    bst_add_node_to_items(tree, items);
+    bst_inorder(tree->right, items);
 }
 
 /*
@@ -128,4 +274,12 @@ void bst_inorder(bst_node_t *tree, bst_items_t *items)
  */
 void bst_postorder(bst_node_t *tree, bst_items_t *items)
 {
+    if (tree == NULL)
+    {
+        return;
+    }
+
+    bst_postorder(tree->left, items);
+    bst_postorder(tree->right, items);
+    bst_add_node_to_items(tree, items);
 }
