@@ -94,6 +94,10 @@ void bst_insert(bst_node_t **tree, char key, bst_node_content_t value)
     // pokud byl klíč nalezen, tak uvolním starou a vyměním jeho hodnotu na novou 
     else
     {
+        if ((*tree)->content.value != NULL)
+        {
+            free((*tree)->content.value);
+        }
         (*tree)->content = value;
     }
 }
@@ -127,13 +131,15 @@ void bst_replace_by_rightmost(bst_node_t *target, bst_node_t **tree)
 
     // jak už nemám kam dál jít, tak jsem na nejpravějším uzlu
     target->key = (*tree)->key;
+    if (target->content.value != NULL)
+    {
+        free(target->content.value);
+    }
     target->content = (*tree)->content;
 
     // odstranění nejpravějšího potomka
-    bst_node_t *temp = *tree;
-    *tree = (*tree)->left;
-    free(temp);
-    temp = NULL;
+    free(*tree);
+    *tree = NULL;
 }
 
 /*
@@ -175,6 +181,10 @@ void bst_delete(bst_node_t **tree, char key)
     // pokud nemá strom žádný podstrom, tak ho smažem a neřešíme
     if ((*tree)->left == NULL && (*tree)->right == NULL)
     {
+        if ((*tree)->content.value != NULL)
+        {
+            free((*tree)->content.value);
+        }
         free(*tree);
         *tree = NULL;
         return;
@@ -185,6 +195,10 @@ void bst_delete(bst_node_t **tree, char key)
     {
         bst_node_t *temp = *tree;
         *tree = (*tree)->right;
+        if (temp->content.value != NULL)
+        {
+            free(temp->content.value);
+        }
         free(temp);
         temp = NULL;
         return;
@@ -195,6 +209,10 @@ void bst_delete(bst_node_t **tree, char key)
     {
         bst_node_t *temp = *tree;
         *tree = (*tree)->left;
+        if (temp->content.value != NULL)
+        {
+            free(temp->content.value);
+        }
         free(temp);
         temp = NULL;
         return;
@@ -223,6 +241,10 @@ void bst_dispose(bst_node_t **tree)
     bst_dispose(&(*tree)->left);
     bst_dispose(&(*tree)->right);
 
+    if ((*tree)->content.value != NULL)
+    {
+        free((*tree)->content.value);
+    }
     free(*tree);
     *tree = NULL;
 }
