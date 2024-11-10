@@ -94,49 +94,47 @@ void letter_count(bst_node_t **tree, char *input)
     // inicializace stromu, nekontroluju nic, věřím, že mi sem nedají nějakej bordel
     bst_init(tree);
 
-    // zkopčím vstup, abych s ním mohl pracovat (tohle je potřeba, protože přičítám 32, abych předělal velký písmena na malý)
+    // zkopčím vstup, abych s ním mohl pracovat (tohle je potřeba, protože přičítám 32, abych předělal velký písmena na
+    // malý)
     char *input_copy = __strDup(input);
     if (input_copy == NULL)
     {
         return;
     }
-    // printf("input_copy: %s\n", input_copy);
     char *input_copy_start = input_copy;
 
+    // procházím vstup dokud nejsem na konci
     while (*input_copy != '\0')
     {
-        // printf("zacatek whilu, char: %c\n", *input_copy);
+        // dívám se, jestli nemusím dávat char tolower
         if (*input_copy >= 'A' && *input_copy <= 'Z')
         {
-            // printf("pricitam 32 k %c\n", *input_copy);
             *input_copy += 32;
-            // printf("stalo se z toho: %c\n", *input_copy);
         }
 
+        // divam se jestli není char mimo rozsah, kterej je v zadání
         if ((*input_copy < 'a' || *input_copy > 'z') && *input_copy != ' ')
         {
-            // printf("nastavuji na _ char %c\n", *input_copy);
             *input_copy = '_';
-            // printf("stalo se z toho: %c\n", *input_copy);
         }
 
         bst_node_content_t *content;
         if (bst_search(*tree, *input_copy, &content))
         {
-            // printf("uspesny search, pricitam jednicku\n");
+            // pokud už znak v stromu je, tak zvýším hodnotu
             *(int *)(content->value) += 1;
         }
         else
         {
-            // printf("neuspesny search, vytvarim content\n");
+            // vytvořím nový content a vložím ho do stromu
             bst_node_content_t new_content = __create_integer_content(1);
             bst_insert(tree, *input_copy, new_content);
         }
 
-        // bst_print_tree(*tree);
+        // posunu se na další char
         input_copy++;
     }
 
+    // uvolnim kopii vstupu
     free(input_copy_start);
 }
-
