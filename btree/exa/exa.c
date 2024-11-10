@@ -38,6 +38,52 @@ bst_node_content_t __create_integer_content(int value)
     return result;
 }
 
+// vlastní implementace strLen, protože nemůžu použít knihovny
+int __strLen(char *str)
+{
+    if (str == NULL)
+    {
+        return 0;
+    }
+
+    char *str_copy = str;
+    int length = 0;
+
+    while (*str_copy != '\0')
+    {
+        str_copy++;
+        length++;
+    }
+
+    return length;
+}
+
+// vlastní implementace strDup, protože nemůžu použít knihovny
+char *__strDup(char *str)
+{
+    if (str == NULL)
+    {
+        return NULL;
+    }
+
+    char *result = malloc(__strLen(str) + 1);
+    if (result == NULL)
+    {
+        return NULL;
+    }
+
+    char *ptr = result;
+    while (*str != '\0')
+    {
+        *ptr = *str;
+        ptr++;
+        str++;
+    }
+    *ptr = '\0';
+
+    return result;
+}
+
 void letter_count(bst_node_t **tree, char *input)
 {
     if (input == NULL)
@@ -45,38 +91,52 @@ void letter_count(bst_node_t **tree, char *input)
         return;
     }
 
-    // TODO this is failing segfaulting
-    if (*tree != NULL)
-    {
-        bst_dispose(tree);
-    }
-
+    // inicializace stromu, nekontroluju nic, věřím, že mi sem nedají nějakej bordel
     bst_init(tree);
-    // !TODO
 
-    while (*input != '\0')
+    // zkopčím vstup, abych s ním mohl pracovat (tohle je potřeba, protože přičítám 32, abych předělal velký písmena na malý)
+    char *input_copy = __strDup(input);
+    if (input_copy == NULL)
     {
-        if (*input >= 'A' && *input <= 'Z')
+        return;
+    }
+    // printf("input_copy: %s\n", input_copy);
+    char *input_copy_start = input_copy;
+
+    while (*input_copy != '\0')
+    {
+        // printf("zacatek whilu, char: %c\n", *input_copy);
+        if (*input_copy >= 'A' && *input_copy <= 'Z')
         {
-            *input += 32;
+            // printf("pricitam 32 k %c\n", *input_copy);
+            *input_copy += 32;
+            // printf("stalo se z toho: %c\n", *input_copy);
         }
 
-        if ((*input < 'a' || *input > 'z') && *input != ' ')
+        if ((*input_copy < 'a' || *input_copy > 'z') && *input_copy != ' ')
         {
-            *input = '_';
+            // printf("nastavuji na _ char %c\n", *input_copy);
+            *input_copy = '_';
+            // printf("stalo se z toho: %c\n", *input_copy);
         }
 
         bst_node_content_t *content;
-        if (bst_search(*tree, *input, &content))
+        if (bst_search(*tree, *input_copy, &content))
         {
-            *content = __create_integer_content(*((int *)(content->value)) + 1);
+            // printf("uspesny search, pricitam jednicku\n");
+            *(int *)(content->value) += 1;
         }
         else
         {
-            *content = __create_integer_content(1);
-            bst_insert(tree, *input, *content);
+            // printf("neuspesny search, vytvarim content\n");
+            bst_node_content_t new_content = __create_integer_content(1);
+            bst_insert(tree, *input_copy, new_content);
         }
 
-        input++;
+        // bst_print_tree(*tree);
+        input_copy++;
     }
+
+    free(input_copy_start);
 }
+
