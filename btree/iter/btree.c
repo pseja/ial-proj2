@@ -21,6 +21,7 @@
  */
 void bst_init(bst_node_t **tree)
 {
+    *tree = NULL;
 }
 
 /*
@@ -34,7 +35,28 @@ void bst_init(bst_node_t **tree)
  */
 bool bst_search(bst_node_t *tree, char key, bst_node_content_t **value)
 {
-  return false;
+    // procházíme strom dokud nedojdu na konec nějakýho podstromu
+    while (tree != NULL)
+    {
+        // pokud je klíč menší jak klíč v uzlu, tak jdu hledat do levýho podstromu
+        if (key < tree->key)
+        {
+            tree = tree->left;
+        }
+        // pokud je klíč větší jak klíč v uzlu, tak jdu hledat do pravýho podstromu
+        else if (key > tree->key)
+        {
+            tree = tree->right;
+        }
+        // pokud je klíč stejnej jak klíč v uzlu, tak jsem našel uzel, kterej hledám a vrátím přes value hodnotu toho uzlu a true
+        else
+        {
+            *value = &tree->content;
+            return true;
+        }
+    }
+
+    return false;
 }
 
 /*
@@ -50,6 +72,58 @@ bool bst_search(bst_node_t *tree, char key, bst_node_content_t **value)
  */
 void bst_insert(bst_node_t **tree, char key, bst_node_content_t value)
 {
+    // procházíme strom dokud nedojdu na konec nějakýho podstromu
+    bst_node_t *current = *tree;
+    bst_node_t *parent = NULL;
+    while (current != NULL)
+    {
+        parent = current;
+        // pokud je klíč menší jak klíč v uzlu, tak jdu hledat do levýho podstromu
+        if (key < current->key)
+        {
+            current = current->left;
+        }
+        // pokud je klíč větší jak klíč v uzlu, tak jdu hledat do pravýho podstromu
+        else if (key > current->key)
+        {
+            current = current->right;
+        }
+        // pokud je klíč stejnej jak klíč v uzlu, tak jsem našel uzel, kterej hledám a přepíšu jeho hodnotu
+        else
+        {
+            if (current->content.value != NULL)
+            {
+                free(current->content.value);
+            }
+            current->content = value;
+            return;
+        }
+    }
+
+    // pokud jsem nenašel uzel s matchujícím klíčem, tak vytvořím nový uzel
+    bst_node_t *new = (bst_node_t *)malloc(sizeof(bst_node_t));
+    if (new == NULL)
+    {
+        return;
+    }
+
+    new->left = NULL;
+    new->right = NULL;
+    new->key = key;
+    new->content = value;
+
+    if (parent == NULL)
+    {
+        *tree = new;
+    }
+    else if (key < parent->key)
+    {
+        parent->left = new;
+    }
+    else
+    {
+        parent->right = new;
+    }
 }
 
 /*
@@ -67,6 +141,28 @@ void bst_insert(bst_node_t **tree, char key, bst_node_content_t value)
  */
 void bst_replace_by_rightmost(bst_node_t *target, bst_node_t **tree)
 {
+    if (*tree == NULL || target == NULL)
+    {
+        return;
+    }
+    
+    // procházíme strom dokud nedojdu na konec nějakýho podstromu
+    while ((*tree)->right != NULL)
+    {
+        tree = &(*tree)->right;
+    }
+
+    // jak už nemám kam dál jít, tak jsem na nejpravějším uzlu
+    target->key = (*tree)->key;
+    if (target->content.value != NULL)
+    {
+        free(target->content.value);
+    }
+    target->content = (*tree)->content;
+
+    // odstranění nejpravějšího potomka
+    free(*tree);
+    *tree = NULL;
 }
 
 /*
@@ -84,6 +180,108 @@ void bst_replace_by_rightmost(bst_node_t *target, bst_node_t **tree)
  */
 void bst_delete(bst_node_t **tree, char key)
 {
+    if (*tree == NULL)
+    {
+        return;
+    }
+
+    // procházíme strom dokud nenajdu uzel s matchujícím klíčem
+    bst_node_t *current = *tree;
+    bst_node_t *parent = NULL;
+    while (current != NULL)
+    {
+        // pokud je klíč menší jak klíč stromu, tak jdu mazat do levého podstromu
+        if (key < current->key)
+        {
+            parent = current;
+            current = current->left;
+        }
+        // pokud je klíč větší jak klíč stromu, tak jdu mazat do pravého podstromu
+        else if (key > current->key)
+        {
+            parent = current;
+            current = current->right;
+        }
+        // pokud je klíč stejnej jak klíč stromu, tak jsem našel uzel, kterej hledám a breaknu z whilu ven
+        else
+        {
+            break;
+        }
+    }
+
+    // pokud jsem nenašel uzel s matchujícím klíčem, tak nic nedělám
+    if (current == NULL)
+    {
+        return;
+    }
+
+    // pokud jsme se dostali sem, tak máme uzel s matchujícím klíčem
+
+    // pokud nemá strom žádný podstrom, tak ho smažem a neřešíme, musím ale přepojit rodiče
+    if (current->left == NULL && current->right == NULL)
+    {
+        if (parent->left == current)
+        {
+            parent->left = NULL;
+        }
+        else
+        {
+            parent->right = NULL;
+        }
+
+        if (current->content.value != NULL)
+        {
+            free(current->content.value);
+        }
+        free(current);
+        current = NULL;
+        return;
+    }
+
+    // pokud nemá strom levý podstrom, ale má pravý, tak smažem a přepojíme doprava
+    if (current->left == NULL && current->right)
+    {
+        if (parent->left == current)
+        {
+            parent->left = current->right;
+        }
+        else
+        {
+            parent->right = current->right;
+        }
+
+        if (current->content.value != NULL)
+        {
+            free(current->content.value);
+        }
+        free(current);
+        current = NULL;
+        return;
+    }
+
+    // pokud nemá strom pravý podstrom, ale má levý, tak smažem a přepojíme doleva
+    if (current->right == NULL && current->left)
+    {
+        if (parent->left == current)
+        {
+            parent->left = current->left;
+        }
+        else
+        {
+            parent->right = current->left;
+        }
+
+        if (current->content.value != NULL)
+        {
+            free(current->content.value);
+        }
+        free(current);
+        current = NULL;
+        return;
+    }
+
+    // pokud má strom oba podstromy, tak na to zavolám pomocnou funkci
+    bst_replace_by_rightmost(current, &current->left);
 }
 
 /*
@@ -98,6 +296,47 @@ void bst_delete(bst_node_t **tree, char key)
  */
 void bst_dispose(bst_node_t **tree)
 {
+    if (*tree == NULL)
+    {
+        return;
+    }
+
+    stack_bst_t to_visit;
+    stack_bst_init(&to_visit);
+
+    // přidám kořen na stack
+    stack_bst_push(&to_visit, *tree);
+    // dokud neprojdu všechno, tak procházím a mažu postupně
+    while (!stack_bst_empty(&to_visit))
+    {
+        // vezmu si horní uzel ze stacku
+        bst_node_t *current = stack_bst_top(&to_visit);
+        // a vyhodím ho pryč
+        stack_bst_pop(&to_visit);
+
+        // pokud pravej podstrom existuje, tak ho šoupnu na stack
+        if (current->right != NULL)
+        {
+            stack_bst_push(&to_visit, current->right);
+        }
+
+        // pokud levej podstrom existuje, tak ho šoupnu na stack
+        if (current->left != NULL)
+        {
+            stack_bst_push(&to_visit, current->left);
+        }
+
+        // vymažu uzel
+        if (current->content.value != NULL)
+        {
+            free(current->content.value);
+        }
+        free(current);
+        current = NULL;
+    }
+
+    // po tom co uvolním celej strom, tak ho nastavím do původního stavu
+    *tree = NULL;
 }
 
 /*
@@ -111,6 +350,23 @@ void bst_dispose(bst_node_t **tree)
  */
 void bst_leftmost_preorder(bst_node_t *tree, stack_bst_t *to_visit, bst_items_t *items)
 {
+    if (tree == NULL || to_visit == NULL || items == NULL)
+    {
+        return;
+    }
+
+    // procházíme strom dokud nedojdu na konec levýho podstromu
+    bst_node_t *current = tree;
+    while (current != NULL)
+    {
+        // zavolám funkci pro přidání uzlu do items
+        bst_add_node_to_items(current, items);
+
+        // uložím uzel do stacku
+        stack_bst_push(to_visit, current);
+
+        current = current->left;
+    }
 }
 
 /*
@@ -123,6 +379,29 @@ void bst_leftmost_preorder(bst_node_t *tree, stack_bst_t *to_visit, bst_items_t 
  */
 void bst_preorder(bst_node_t *tree, bst_items_t *items)
 {
+    if (tree == NULL || items == NULL)
+    {
+        return;
+    }
+
+    // inicializuju stack
+    stack_bst_t to_visit;
+    stack_bst_init(&to_visit);
+
+    // prolezu levej podstrom
+    bst_leftmost_preorder(tree, &to_visit, items);
+
+    // procházím podstromy ve stacku dokud není prázdný
+    while (!stack_bst_empty(&to_visit))
+    {
+        // vezmu si horní uzel ze stacku
+        bst_node_t *current = stack_bst_top(&to_visit);
+        // a vyhodím ho pryč
+        stack_bst_pop(&to_visit);
+
+        // jdu prolézt pravej podstrom
+        bst_leftmost_preorder(current->right, &to_visit, items);
+    }
 }
 
 /*
@@ -136,6 +415,20 @@ void bst_preorder(bst_node_t *tree, bst_items_t *items)
  */
 void bst_leftmost_inorder(bst_node_t *tree, stack_bst_t *to_visit)
 {
+    if (tree == NULL || to_visit == NULL)
+    {
+        return;
+    }
+
+    // procházíme strom dokud nedojdu na konec levýho podstromu
+    bst_node_t *current = tree;
+    while (current != NULL)
+    {
+        // uložím uzel do stacku
+        stack_bst_push(to_visit, current);
+
+        current = current->left;
+    }
 }
 
 /*
@@ -148,6 +441,32 @@ void bst_leftmost_inorder(bst_node_t *tree, stack_bst_t *to_visit)
  */
 void bst_inorder(bst_node_t *tree, bst_items_t *items)
 {
+    if (tree == NULL || items == NULL)
+    {
+        return;
+    }
+
+    // inicializuju stack
+    stack_bst_t to_visit;
+    stack_bst_init(&to_visit);
+
+    // prolezu levej podstrom
+    bst_leftmost_inorder(tree, &to_visit);
+
+    // procházím podstromy ve stacku dokud není prázdný
+    while (!stack_bst_empty(&to_visit))
+    {
+        // vezmu si horní uzel ze stacku
+        bst_node_t *current = stack_bst_top(&to_visit);
+        // a vyhodím ho pryč
+        stack_bst_pop(&to_visit);
+
+        // přidám uzel do items
+        bst_add_node_to_items(current, items);
+
+        // jdu prolézt pravej podstrom
+        bst_leftmost_inorder(current->right, &to_visit);
+    }
 }
 
 /*
@@ -163,6 +482,23 @@ void bst_inorder(bst_node_t *tree, bst_items_t *items)
 void bst_leftmost_postorder(bst_node_t *tree, stack_bst_t *to_visit,
                             stack_bool_t *first_visit)
 {
+    if (tree == NULL || to_visit == NULL || first_visit == NULL)
+    {
+        return;
+    }
+
+    // procházíme strom dokud nedojdu na konec levýho podstromu
+    bst_node_t *current = tree;
+    while (current != NULL)
+    {
+        // uložím uzel do stacku
+        stack_bst_push(to_visit, current);
+
+        // uložím bool hodnotu do stacku
+        stack_bool_push(first_visit, true);
+
+        current = current->left;
+    }
 }
 
 /*
@@ -175,4 +511,47 @@ void bst_leftmost_postorder(bst_node_t *tree, stack_bst_t *to_visit,
  */
 void bst_postorder(bst_node_t *tree, bst_items_t *items)
 {
+    if (tree == NULL || items == NULL)
+    {
+        return;
+    }
+
+    // inicializuju stacky
+    stack_bst_t to_visit;
+    stack_bst_init(&to_visit);
+    stack_bool_t first_visit;
+    stack_bool_init(&first_visit);
+
+    // prolezu levej podstrom
+    bst_leftmost_postorder(tree, &to_visit, &first_visit);
+
+    // procházím podstromy ve stacku dokud není prázdný
+    while (!stack_bst_empty(&to_visit))
+    {
+        // vezmu si horní uzel ze stacku
+        bst_node_t *current = stack_bst_top(&to_visit);
+
+        // zjistím, jestli přicházím zleva nebo zprava
+        bool from_left = stack_bool_top(&first_visit);
+        stack_bool_pop(&first_visit);
+
+        // jestli zleva, tak půjdu doprava
+        if (from_left)
+        {
+            // přidám false na stack
+            stack_bool_push(&first_visit, false);
+
+            // prolezu pravý podstrom
+            bst_leftmost_postorder(current->right, &to_visit, &first_visit);
+        }
+        // jestli zprava, tak odstraním a zpracuju uzel
+        else
+        {
+            // vyhoď uzel ze stacku
+            stack_bst_pop(&to_visit);
+
+            // přidej uzel do items
+            bst_add_node_to_items(current, items);
+        }
+    }
 }
